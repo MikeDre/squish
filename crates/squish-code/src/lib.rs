@@ -13,6 +13,7 @@ pub use result::CodeResult;
 
 use squish_core::{derive_output_path_with_suffix_sep, in_place_target};
 use std::fs;
+use std::io::{self, Write};
 use std::path::{Path, PathBuf};
 use std::time::Instant;
 
@@ -66,14 +67,17 @@ pub fn squish_code(input: &Path, opts: &CodeOptions) -> Result<CodeResult, CodeE
         derive_output_path_with_suffix_sep(input, &output_ext, opts.force_overwrite, suffix, '.')
     };
 
-    fs::write(&output_path, minified.code.as_bytes())?;
-
-    let mut source_map_path: Option<PathBuf> = None;
-    if let Some(map_text) = minified.source_map.as_deref() {
+    let replace = opts.overwrite || opts.force_overwrite;
+    let output = stage_output(&output_path, minified.code.as_bytes(), replace)?;
+    let source_map_path = if let Some(map_text) = minified.source_map.as_deref() {
         let map_path = output_path.with_extension(format!("{output_ext}.map"));
-        fs::write(&map_path, map_text)?;
-        source_map_path = Some(map_path);
-    }
+        let map = stage_output(&map_path, map_text.as_bytes(), replace)?;
+        publish_output(map, &map_path, replace)?;
+        Some(map_path)
+    } else {
+        None
+    };
+    publish_output(output, &output_path, replace)?;
 
     let output_bytes = fs::metadata(&output_path)?.len();
 
@@ -86,6 +90,44 @@ pub fn squish_code(input: &Path, opts: &CodeOptions) -> Result<CodeResult, CodeE
         format,
         duration: start.elapsed(),
     })
+}
+
+fn stage_output(path: &Path, bytes: &[u8], replace: bool) -> io::Result<tempfile::NamedTempFile> {
+    let parent = path.parent().filter(|p| !p.as_os_str().is_empty());
+    let mut builder = tempfile::Builder::new();
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        builder.permissions(fs::Permissions::from_mode(0o666));
+    }
+    let mut staged = builder.tempfile_in(parent.unwrap_or(Path::new(".")))?;
+    match fs::symlink_metadata(path) {
+        Ok(metadata) if replace && metadata.is_file() => {
+            staged.as_file().set_permissions(metadata.permissions())?;
+        }
+        Ok(_) => {
+            return Err(io::Error::new(
+                io::ErrorKind::AlreadyExists,
+                path.display().to_string(),
+            ))
+        }
+        Err(e) if e.kind() == io::ErrorKind::NotFound => {}
+        Err(e) => return Err(e),
+    }
+    staged.write_all(bytes)?;
+    Ok(staged)
+}
+
+fn publish_output(staged: tempfile::NamedTempFile, path: &Path, replace: bool) -> io::Result<()> {
+    // Publishing changes the directory entry without opening the destination.
+    // A destination swapped for a symlink after staging is never followed.
+    if replace {
+        staged.persist(path)
+    } else {
+        staged.persist_noclobber(path)
+    }
+    .map(|_| ())
+    .map_err(|e| e.error)
 }
 
 /// Pure: choose the output extension. JSX/TSX/TS/MTS/CTS all become `.js` for honesty
@@ -186,6 +228,23 @@ mod tests {
         assert!(result.output_path.exists());
         assert_eq!(result.format, CodeFormat::Json);
         assert!(result.source_map_path.is_none());
+    }
+
+    #[test]
+    fn existing_source_map_is_preserved_without_overwrite() {
+        let dir = tempfile::tempdir().unwrap();
+        let input = dir.path().join("app.js");
+        let map = dir.path().join("app.min.js.map");
+        fs::write(&input, "const value = 1;").unwrap();
+        fs::write(&map, "existing map").unwrap();
+
+        let opts = CodeOptions {
+            source_map: true,
+            ..Default::default()
+        };
+        assert!(squish_code(&input, &opts).is_err());
+        assert_eq!(fs::read_to_string(map).unwrap(), "existing map");
+        assert!(!dir.path().join("app.min.js").exists());
     }
 
     #[test]

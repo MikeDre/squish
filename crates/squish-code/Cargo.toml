@@ -26,6 +26,4 @@ oxc_parser = "0.138"
 oxc_semantic = "0.138"
 oxc_span = "0.138"
 oxc_transformer = "0.138"
-
-[dev-dependencies]
 tempfile = "3"
