@@ -12,7 +12,7 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   still work.
 
 ### Changed
-- Update `rand` and `serde_with` to address dependency advisories.
+- Update `rand`, `serde_with`, `serde_json`, and `url` to address dependency advisories.
 - Build release binaries from the checked-in lockfile and verify archive
   checksums in the GitHub Action.
 - Run Cargo supply chain checks weekly.

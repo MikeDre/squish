@@ -44,7 +44,7 @@ notify = "8"
 notify-debouncer-mini = "0.7"
 rayon = "1"
 serde = { version = "1", features = ["derive"] }
-serde_json = "1"
+serde_json = "1.0.157"
 tiny_http = "0.12"
 toml = "0.8"
 
