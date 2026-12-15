@@ -4,8 +4,8 @@
 //! render should be (`SquishOptions::width`/`height`). Everything downstream —
 //! crop, resize, encode — then treats the result as an ordinary raster.
 //!
-//! No network access: resvg resolves `<image>` hrefs from `data:` URIs and
-//! from paths relative to `resources_dir`, and never fetches a URL.
+//! Image references must use embedded data URIs. Rasterizing an SVG does
+//! not grant it access to files on the host.
 
 use crate::error::SquishError;
 use crate::options::SquishOptions;
@@ -58,7 +58,10 @@ pub fn rasterize(
     let options = Options {
         fontdb: db.clone(),
         font_family: FALLBACK_FONT_FAMILY.to_string(),
-        resources_dir: path.parent().map(|d| d.to_path_buf()),
+        image_href_resolver: resvg::usvg::ImageHrefResolver {
+            resolve_string: Box::new(|_, _| None),
+            ..Default::default()
+        },
         ..Options::default()
     };
     let tree = Tree::from_data(input, &options).map_err(|e| SquishError::DecodeFailed {
