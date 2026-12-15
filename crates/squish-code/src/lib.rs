@@ -14,7 +14,7 @@ pub use result::CodeResult;
 use squish_core::{derive_output_path_with_suffix_sep, in_place_target};
 use std::fs;
 use std::io::{self, Write};
-use std::path::{Path, PathBuf};
+use std::path::Path;
 use std::time::Instant;
 
 pub fn squish_code(input: &Path, opts: &CodeOptions) -> Result<CodeResult, CodeError> {
@@ -172,48 +172,30 @@ mod tests {
 
     #[test]
     fn output_extension_ts_becomes_js() {
-        assert_eq!(
-            output_extension(CodeFormat::Ts, &PathBuf::from("a.ts")),
-            "js"
-        );
-        assert_eq!(
-            output_extension(CodeFormat::Ts, &PathBuf::from("a.tsx")),
-            "js"
-        );
+        assert_eq!(output_extension(CodeFormat::Ts, Path::new("a.ts")), "js");
+        assert_eq!(output_extension(CodeFormat::Ts, Path::new("a.tsx")), "js");
     }
 
     #[test]
     fn output_extension_jsx_becomes_js() {
-        assert_eq!(
-            output_extension(CodeFormat::Js, &PathBuf::from("c.jsx")),
-            "js"
-        );
+        assert_eq!(output_extension(CodeFormat::Js, Path::new("c.jsx")), "js");
     }
 
     #[test]
     fn output_extension_js_preserves_input() {
-        assert_eq!(
-            output_extension(CodeFormat::Js, &PathBuf::from("a.js")),
-            "js"
-        );
-        assert_eq!(
-            output_extension(CodeFormat::Js, &PathBuf::from("a.mjs")),
-            "mjs"
-        );
-        assert_eq!(
-            output_extension(CodeFormat::Js, &PathBuf::from("a.cjs")),
-            "cjs"
-        );
+        assert_eq!(output_extension(CodeFormat::Js, Path::new("a.js")), "js");
+        assert_eq!(output_extension(CodeFormat::Js, Path::new("a.mjs")), "mjs");
+        assert_eq!(output_extension(CodeFormat::Js, Path::new("a.cjs")), "cjs");
     }
 
     #[test]
     fn output_extension_html_preserves_input() {
         assert_eq!(
-            output_extension(CodeFormat::Html, &PathBuf::from("a.htm")),
+            output_extension(CodeFormat::Html, Path::new("a.htm")),
             "htm"
         );
         assert_eq!(
-            output_extension(CodeFormat::Html, &PathBuf::from("a.html")),
+            output_extension(CodeFormat::Html, Path::new("a.html")),
             "html"
         );
     }

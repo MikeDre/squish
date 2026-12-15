@@ -12,7 +12,10 @@ ignore = [
                          # "bundler"/"sourcemap" feature, forced on by minify-html
                          # hardcoding `default-features = true` on its own
                          # lightningcss dependency. parcel_sourcemap 2.1.1 (latest)
-                         # still requires rkyv ^0.7.38; no fix until it moves to 0.8.
+                         # still requires rkyv ^0.7.38. Squish creates source maps but
+                         # does not load rkyv archives. parcel_sourcemap's
+                         # archive type also contains no Rc or Arc fields.
+                         # Recheck when the source-map dependency changes.
 ]
 
 [licenses]
