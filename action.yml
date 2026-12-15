@@ -69,11 +69,22 @@ runs:
           *) echo "unsupported platform: $RUNNER_OS-$RUNNER_ARCH" >&2; exit 1 ;;
         esac
 
-        url="https://github.com/$repo/releases/download/$tag/squish-$tag-$target.tar.gz"
+        archive="squish-$tag-$target.tar.gz"
+        url="https://github.com/$repo/releases/download/$tag/$archive"
         echo "downloading $url"
+        download_dir=$(mktemp -d "${RUNNER_TEMP}/squish-download.XXXXXX")
+        trap 'rm -rf "$download_dir"' EXIT
+        curl -fsSL "$url" -o "$download_dir/$archive"
+        curl -fsSL "$url.sha256" -o "$download_dir/checksum"
+        expected=$(awk 'NR == 1 { print $1 }' "$download_dir/checksum")
+        actual=$(shasum -a 256 "$download_dir/$archive" | awk '{print $1}')
+        if [[ ! "$expected" =~ ^[0-9a-f]{64}$ || "$actual" != "$expected" ]]; then
+          echo "checksum verification failed for $archive" >&2
+          exit 1
+        fi
         install_dir="$RUNNER_TEMP/squish-bin"
         mkdir -p "$install_dir"
-        curl -sSfL "$url" | tar -xz -C "$install_dir"
+        tar -xzf "$download_dir/$archive" -C "$install_dir"
         chmod +x "$install_dir/squish"
         echo "$install_dir" >> "$GITHUB_PATH"
         "$install_dir/squish" --version

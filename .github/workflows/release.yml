@@ -67,7 +67,7 @@ jobs:
       - uses: dtolnay/rust-toolchain@stable
 
       - name: Build
-        run: cargo build --release -p squish-media-cli
+        run: cargo build --locked --release -p squish-media-cli
 
       - name: Generate man page
         run: target/release/squish man > target/release/squish.1
