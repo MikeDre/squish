@@ -4,12 +4,15 @@ on:
   push:
     branches: [main]
   pull_request:
+  schedule:
+    - cron: "17 6 * * 1"
 
 env:
   CARGO_TERM_COLOR: always
 
 jobs:
   test:
+    if: github.event_name != 'schedule'
     name: Test (${{ matrix.os }})
     runs-on: ${{ matrix.os }}
     strategy:
@@ -70,6 +73,7 @@ jobs:
         run: cargo test --workspace
 
   install:
+    if: github.event_name != 'schedule'
     name: cargo install (--locked path + drift check)
     runs-on: ubuntu-24.04
     steps:
@@ -124,6 +128,7 @@ jobs:
           cargo build -p squish-media-cli
 
   lint:
+    if: github.event_name != 'schedule'
     name: Clippy + rustfmt
     runs-on: ubuntu-24.04
     steps:
@@ -168,6 +173,7 @@ jobs:
         run: cargo fmt --check
 
   msrv:
+    if: github.event_name != 'schedule'
     name: MSRV (1.95)
     runs-on: ubuntu-24.04
     steps:
